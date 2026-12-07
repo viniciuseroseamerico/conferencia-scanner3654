@@ -1,1 +1,1267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conferência PRO</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0f172a;--bg2:#020617;--bg3:#0f172a;
+  --border:#1e293b;--border2:#2d3f5a;
+  --blue:#2563eb;--blue2:#1d4ed8;--blue3:#3b82f6;
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;
+  --green:#22c55e;--green-bg:rgba(34,197,94,0.12);--green-border:rgba(34,197,94,0.3);
+  --red:#ef4444;--red-bg:rgba(239,68,68,0.12);--red-border:rgba(239,68,68,0.3);
+  --amber:#f59e0b;--amber-bg:rgba(245,158,11,0.12);--amber-border:rgba(245,158,11,0.3);
+  --radius:8px;--radius2:12px;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:16px}
+.container{max-width:1300px;margin:auto}
 
+/* HEADER */
+.header{display:flex;align-items:center;gap:12px;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.header-icon{width:40px;height:40px;background:var(--blue);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.header h1{font-size:18px;font-weight:700;color:var(--text);letter-spacing:.3px}
+.header p{font-size:12px;color:var(--text2);margin-top:2px}
+.header-badge{margin-left:auto;background:var(--blue);color:#fff;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;letter-spacing:.5px}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);margin-bottom:16px;padding:20px}
+.card-header{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.card-header-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;background:rgba(37,99,235,0.15)}
+.card-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--text2)}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:11px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+input,select{padding:9px 12px;background:var(--bg3);border:1px solid var(--border2);color:var(--text);border-radius:var(--radius);font-size:13px;width:100%;transition:border .2s}
+input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+input[type=file]{padding:8px 12px;cursor:pointer}
+
+/* BUTTONS */
+.btn{padding:10px 18px;border:none;color:#fff;cursor:pointer;border-radius:var(--radius);font-weight:600;font-size:13px;transition:all .2s;display:inline-flex;align-items:center;gap:6px;letter-spacing:.2px}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.1)}
+.btn:active{transform:translateY(0)}
+.btn-primary{background:var(--blue)}
+.btn-danger{background:#dc2626}
+.btn-success{background:#16a34a}
+.btn-amber{background:#d97706}
+.btn-sm{padding:7px 12px;font-size:12px}
+.btn-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:16px;text-align:center;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--blue)}
+.stat-card.green::before{background:var(--green)}
+.stat-card.red::before{background:var(--red)}
+.stat-card.amber::before{background:var(--amber)}
+.stat-value{font-size:26px;font-weight:700;color:var(--blue);line-height:1.1;margin:4px 0}
+.stat-card.green .stat-value{color:var(--green)}
+.stat-card.red .stat-value{color:var(--red)}
+.stat-card.amber .stat-value{color:var(--amber)}
+.stat-label{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.8px;font-weight:600}
+
+/* PROGRESS */
+.progress-bar{background:var(--border);height:6px;border-radius:3px;overflow:hidden;margin:10px 0}
+.progress-fill{background:linear-gradient(90deg,var(--blue),var(--blue3));height:100%;transition:width .4s ease;border-radius:3px}
+
+/* SCANNER */
+.scanner-wrapper{display:flex;gap:8px;align-items:center}
+.scanner-input{font-size:16px!important;padding:12px 16px!important;border:2px solid var(--border2)!important;letter-spacing:2px}
+.scanner-input:focus{border-color:var(--blue)!important}
+.scan-feedback{margin-top:10px;padding:14px 18px;border-radius:var(--radius2);font-size:16px;font-weight:600;display:none;align-items:center;gap:14px;border-width:2px;flex-wrap:wrap}
+.scan-feedback.show{display:flex}
+.scan-ok{background:var(--green-bg);border:2px solid var(--green-border);color:var(--green)}
+.scan-warn{background:var(--amber-bg);border:2px solid var(--amber-border);color:var(--amber)}
+.scan-err{background:var(--red-bg);border:2px solid var(--red-border);color:var(--red)}
+.scan-feedback .scan-desc{font-size:15px;line-height:1.3}
+.scan-feedback .scan-qtd{font-size:13px;color:var(--text2);font-weight:600}
+
+/* CADASTRO / VINCULO */
+.cad-status{font-size:13px;font-weight:600;padding:8px 12px;border-radius:var(--radius);margin-bottom:10px}
+.cad-ok{background:var(--green-bg);border:1px solid var(--green-border);color:var(--green)}
+.cad-warn{background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber)}
+.cad-btns{display:flex;gap:8px;flex-wrap:wrap}
+.pend-banner{display:none;margin-top:12px;padding:12px 14px;border-radius:var(--radius);background:var(--amber-bg);border:2px solid var(--amber-border);color:var(--amber);font-weight:700;font-size:14px;align-items:center;gap:12px;flex-wrap:wrap}
+.pend-banner.show{display:flex}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;display:none;align-items:center;justify-content:center;padding:12px}
+.modal-bg.show{display:flex}
+.modal-box{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius2);width:100%;max-width:640px;max-height:92vh;display:flex;flex-direction:column;padding:18px}
+.modal-title{font-size:17px;font-weight:800;color:var(--text);margin-bottom:4px;word-break:break-all}
+.modal-sub{font-size:13px;color:var(--text2);margin-bottom:12px}
+.modal-input{width:100%;padding:11px 12px;background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-size:14px;margin-bottom:10px}
+.modal-lista{overflow-y:auto;flex:1;min-height:120px;border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px}
+.vinc-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;background:transparent;border:none;border-bottom:1px solid var(--border);color:var(--text);cursor:pointer;font-size:13px}
+.vinc-item:hover{background:rgba(59,130,246,.12)}
+.vinc-item .vd{flex:1;line-height:1.3}
+.vinc-item .vs{font-size:11px;color:var(--text3);font-family:monospace}
+.vinc-tag{font-size:10px;font-weight:800;padding:2px 7px;border-radius:10px;white-space:nowrap}
+.vinc-tag.sem{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border)}
+.vinc-tag.tem{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.modal-acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+
+/* SELO DE UNIDADE - bem grande e sem duvidas */
+.unid-selo{display:inline-flex;align-items:center;justify-content:center;min-width:64px;padding:8px 14px;border-radius:10px;font-size:22px;font-weight:800;letter-spacing:.5px;line-height:1;flex-shrink:0}
+.unid-selo.unid-und{background:#1d4ed8;color:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.35)}
+.unid-selo.unid-pct{background:#d97706;color:#fff;box-shadow:0 0 0 3px rgba(217,119,6,.35)}
+.unid-selo.unid-fd{background:#7c3aed;color:#fff;box-shadow:0 0 0 3px rgba(124,58,237,.35)}
+.unid-selo small{display:block;font-size:10px;font-weight:700;letter-spacing:1px;margin-top:3px;opacity:.9}
+.unid-selo{flex-direction:column}
+.unid-selo.unid-outro{background:#475569;color:#fff;box-shadow:0 0 0 3px rgba(71,85,105,.35)}
+
+/* SELO PEQUENO NA TABELA */
+.unid-tag{display:inline-flex;align-items:center;justify-content:center;min-width:38px;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.3px}
+.unid-tag.unid-und{background:var(--blue);color:#fff}
+.unid-tag.unid-pct{background:#d97706;color:#fff}
+.unid-tag.unid-fd{background:#7c3aed;color:#fff}
+.unid-tag.unid-outro{background:#475569;color:#fff}
+
+/* TABELA */
+.table-wrapper{overflow-x:auto;margin-top:12px;border-radius:var(--radius);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:#0a0f1e;color:var(--text2);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.6px;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(37,99,235,.06)}
+
+/* STATUS BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.3px}
+.badge-ok{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.badge-falta{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
+.badge-sobra{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border)}
+.badge-nf{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
+
+/* NOTA CARD */
+.nota-card{border:1px solid var(--border);border-radius:var(--radius2);margin-bottom:14px;overflow:hidden}
+.nota-header{background:#0a0f1e;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.nota-header strong{color:var(--text);font-size:13px}
+.nota-meta{display:flex;align-items:center;gap:12px;font-size:11px;color:var(--text2)}
+.nota-meta span{display:flex;align-items:center;gap:4px}
+.nota-body{padding:12px}
+
+/* UPLOAD STATUS */
+.upload-status{margin-top:10px;padding:10px 14px;border-radius:var(--radius);font-size:13px;font-weight:600;display:none}
+.upload-status.show{display:block}
+
+/* COLETOR MOBILE */
+.coletor-area{background:var(--bg3);border:2px dashed var(--border2);border-radius:var(--radius2);padding:20px;text-align:center;transition:border .2s}
+.coletor-area.active{border-color:var(--blue)}
+.coletor-count{font-size:32px;font-weight:700;color:var(--blue);margin:8px 0}
+.coletor-list{max-height:200px;overflow-y:auto;margin-top:12px;text-align:left}
+.coletor-item{display:flex;justify-content:space-between;padding:6px 10px;border-radius:6px;font-size:12px;margin-bottom:4px;background:rgba(255,255,255,.03);border:1px solid var(--border)}
+.coletor-item:hover{background:rgba(37,99,235,.08)}
+
+/* SEPARATOR */
+.sep{border:none;border-top:1px solid var(--border);margin:16px 0}
+
+/* TABS */
+.tabs{display:flex;gap:4px;margin-bottom:16px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:4px}
+.tab{flex:1;padding:8px 12px;border:none;background:transparent;color:var(--text2);border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;transition:all .2s;text-align:center}
+.tab.active{background:var(--blue);color:#fff}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* CHART */
+.chart-wrapper{max-width:280px;margin:0 auto}
+
+/* SAVE INDICATOR */
+.save-indicator{position:fixed;bottom:16px;right:16px;background:#16a34a;color:#fff;padding:8px 14px;border-radius:var(--radius);font-size:12px;font-weight:600;opacity:0;transition:opacity .3s;z-index:999;pointer-events:none}
+.save-indicator.show{opacity:1}
+
+/* RESPONSIVE */
+@media(max-width:600px){
+  .form-grid{grid-template-columns:1fr 1fr}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .scanner-wrapper{flex-direction:column}
+  .scanner-wrapper input{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="save-indicator" id="saveIndicator">✓ Salvo automaticamente</div>
+<div class="container">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-icon">📦</div>
+  <div>
+    <h1>Conferência PRO</h1>
+    <p>Sistema de conferência de mercadorias</p>
+  </div>
+  <div class="header-badge">v4.0</div>
+</div>
+
+<!-- SETUP -->
+<div class="modal-bg" id="modalVinc">
+  <div class="modal-box">
+    <div class="modal-title" id="vincTitulo"></div>
+    <div class="modal-sub" id="vincSub"></div>
+    <div id="vincScanWrap" style="display:none">
+      <div class="modal-sub" id="vincAlvoTxt" style="color:var(--amber);font-weight:700"></div>
+      <input class="modal-input" id="vincScan" placeholder="Escaneie o código de barras deste item..." autocomplete="off">
+    </div>
+    <input class="modal-input" id="vincBusca" placeholder="🔎 Buscar item por descrição ou SKU..." autocomplete="off" oninput="renderVincLista()">
+    <div class="modal-lista" id="vincLista"></div>
+    <div class="modal-acoes">
+      <button class="btn btn-amber btn-sm" id="vincFora" onclick="vincularFora()">Não é desta nota (registrar como fora)</button>
+      <button class="btn btn-primary btn-sm" onclick="fecharVinculo()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="setupCard">
+  <div class="card-header"><div class="card-header-icon">⚙️</div><span class="card-title">Nova Conferência</span></div>
+  <div class="form-grid">
+    <div class="form-group"><label>Data</label><input type="date" id="data"></div>
+    <div class="form-group"><label>Nº Lacre</label><input type="text" id="lacre" placeholder="Ex: 00123456"></div>
+    <div class="form-group"><label>Loja / Unidade</label><input type="text" id="loja" placeholder="Ex: Filial Centro"></div>
+    <div class="form-group"><label>Operador</label><input type="text" id="operador" placeholder="Seu nome"></div>
+  </div>
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="iniciar()">▶ Iniciar Conferência</button>
+    <button class="btn btn-amber btn-sm" onclick="restaurarDados()" id="btnRestaurar" style="display:none">🔄 Restaurar Sessão Anterior</button>
+  </div>
+</div>
+
+<!-- SISTEMA PRINCIPAL -->
+<div id="sistema" style="display:none">
+
+<!-- STATS -->
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-label">Notas Fiscais</div><div class="stat-value" id="totalNotas">0</div></div>
+  <div class="stat-card"><div class="stat-label">Total Itens</div><div class="stat-value" id="totalItens">0</div></div>
+  <div class="stat-card green"><div class="stat-label">Conferidos</div><div class="stat-value" id="itensConferidos">0</div></div>
+  <div class="stat-card amber"><div class="stat-label">Divergências</div><div class="stat-value" id="totalDivergencias">0</div></div>
+  <div class="stat-card"><div class="stat-label">Progresso</div><div class="stat-value" id="progressoPercentual">0%</div></div>
+</div>
+<div class="progress-bar"><div class="progress-fill" id="progressoBar" style="width:0%"></div></div>
+
+<!-- TABS PRINCIPAL -->
+<div class="tabs">
+  <button class="tab active" onclick="trocarTab('conferencia')">📋 Conferência</button>
+  <button class="tab" onclick="trocarTab('coletor')">📱 Coletor Mobile</button>
+  <button class="tab" onclick="trocarTab('resumo')">📊 Resumo</button>
+  <button class="tab" onclick="trocarTab('grafico')">📈 Gráfico</button>
+</div>
+
+<!-- TAB: CONFERÊNCIA -->
+<div class="tab-content active" id="tab-conferencia">
+
+  <div class="card">
+    <div class="card-header"><div class="card-header-icon">📁</div><span class="card-title">Importar Notas Fiscais (Excel / ZIP)</span></div>
+    <input type="file" id="files" multiple accept=".xls,.xlsx,.zip">
+    <div class="upload-status" id="uploadStatus"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-header-icon">📚</div><span class="card-title">Cadastro SKU ↔ EAN</span></div>
+    <div class="cad-status cad-warn" id="cadStatus">⏳ Carregando cadastro...</div>
+    <div class="cad-btns">
+      <button class="btn btn-primary btn-sm" onclick="document.getElementById('cadFile').click()">📥 Carregar cadastro manualmente</button>
+      <button class="btn btn-primary btn-sm" onclick="exportarVinculos()">📤 Exportar vínculos novos</button>
+      <button class="btn btn-primary btn-sm" onclick="document.getElementById('vincFile').click()">♻️ Importar vínculos (backup)</button>
+    </div>
+    <input type="file" id="cadFile" accept=".csv,.xlsx,.xls" style="display:none" onchange="importarArquivoCadastro(this,false)">
+    <input type="file" id="vincFile" accept=".csv,.xlsx,.xls" style="display:none" onchange="importarArquivoCadastro(this,true)">
+    <div class="pend-banner" id="pendBanner"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-header-icon">🔍</div><span class="card-title">Scanner de Código de Barras</span></div>
+    <div class="scanner-wrapper">
+      <input class="scanner-input" id="scanner" placeholder="Aponte o scanner ou digite o EAN..." style="flex:1" autocomplete="off">
+      <button class="btn btn-primary" onclick="processarEAN(document.getElementById('scanner').value);document.getElementById('scanner').value=''">Confirmar</button>
+    </div>
+    <div class="scan-feedback" id="scanMsg"></div>
+  </div>
+
+</div>
+
+<!-- TAB: COLETOR MOBILE -->
+<div class="tab-content" id="tab-coletor">
+  <div class="card">
+    <div class="card-header"><div class="card-header-icon">📱</div><span class="card-title">Coletor de Códigos via Celular</span></div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:14px;line-height:1.6">
+      Use esta aba no <strong style="color:var(--text)">celular</strong> durante a contagem. Escaneie os códigos de barras com um app leitor ou digitemanualmente. Ao terminar, exporte a planilha e importe na aba "Conferência".
+    </p>
+
+    <div class="coletor-area" id="coletorArea">
+      <div style="font-size:24px;margin-bottom:4px">📱</div>
+      <div style="font-size:12px;color:var(--text2)">Códigos coletados</div>
+      <div class="coletor-count" id="coletorCount">0</div>
+      <div style="font-size:11px;color:var(--text3)">itens na fila</div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <input id="coletorInput" placeholder="EAN ou código de barras" style="flex:1;min-width:200px" autocomplete="off">
+      <button class="btn btn-primary" onclick="adicionarColetor()">+ Adicionar</button>
+    </div>
+
+    <div class="coletor-list" id="coletorList"></div>
+
+    <hr class="sep">
+    <div class="btn-group">
+      <button class="btn btn-success btn-sm" onclick="exportarColetor()">📥 Exportar Planilha (.xlsx)</button>
+      <button class="btn btn-primary btn-sm" onclick="document.getElementById('importColetor').click()">📤 Importar Planilha Coletada</button>
+      <button class="btn btn-danger btn-sm" onclick="limparColetor()">🗑 Limpar</button>
+      <input type="file" id="importColetor" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarColetor(this)">
+    </div>
+    <p style="font-size:11px;color:var(--text3);margin-top:8px">
+      💡 Fluxo: Coleta no celular → Exportar planilha → Salvar no Google Drive / WhatsApp → Abrir no computador → Importar aqui → Os códigos serão conferidos automaticamente.
+    </p>
+  </div>
+</div>
+
+<!-- TAB: RESUMO -->
+<div class="tab-content" id="tab-resumo">
+  <div id="resumo"></div>
+</div>
+
+<!-- TAB: GRÁFICO -->
+<div class="tab-content" id="tab-grafico">
+  <div class="card">
+    <div class="card-header"><div class="card-header-icon">📈</div><span class="card-title">Progresso da Conferência</span></div>
+    <div class="chart-wrapper"><canvas id="grafico" width="280" height="280"></canvas></div>
+  </div>
+</div>
+
+<!-- FINALIZAR -->
+<div class="card">
+  <div class="card-header"><div class="card-header-icon">📄</div><span class="card-title">Finalizar</span></div>
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="gerarRelatorio()">📑 Gerar Relatório PDF</button>
+    <button class="btn btn-danger" onclick="encerrar()">🔚 Encerrar Conferência</button>
+  </div>
+</div>
+
+</div><!-- /sistema -->
+</div><!-- /container -->
+
+<script>
+// ===== ESTADO =====
+let dados = JSON.parse(localStorage.getItem('confSAP_v2')) || {notas:[],fora:[],meta:{}};
+let coletorItens = JSON.parse(localStorage.getItem('confColetor')) || [];
+let chart = null;
+
+// ===== SALVAR COM INDICADOR =====
+function salvar(){
+  localStorage.setItem('confSAP_v2', JSON.stringify(dados));
+  let ind = document.getElementById('saveIndicator');
+  ind.classList.add('show');
+  clearTimeout(salvar._timer);
+  salvar._timer = setTimeout(()=>ind.classList.remove('show'), 1500);
+}
+
+function salvarColetor(){
+  localStorage.setItem('confColetor', JSON.stringify(coletorItens));
+}
+
+// ===== VERIFICAR SESSÃO ANTERIOR =====
+window.addEventListener('load', ()=>{
+  let saved = localStorage.getItem('confSAP_v2');
+  if(saved){
+    let d = JSON.parse(saved);
+    if(d.notas && d.notas.length > 0){
+      document.getElementById('btnRestaurar').style.display = 'inline-flex';
+    }
+  }
+  // Auto-set date
+  document.getElementById('data').value = new Date().toISOString().split('T')[0];
+  renderColetor();
+});
+
+function restaurarDados(){
+  let saved = localStorage.getItem('confSAP_v2');
+  if(!saved) return;
+  dados = JSON.parse(saved);
+  if(dados.meta){
+    if(dados.meta.data) document.getElementById('data').value = dados.meta.data;
+    if(dados.meta.lacre) document.getElementById('lacre').value = dados.meta.lacre;
+    if(dados.meta.loja) document.getElementById('loja').value = dados.meta.loja;
+    if(dados.meta.operador) document.getElementById('operador').value = dados.meta.operador;
+  }
+  document.getElementById('sistema').style.display = 'block';
+  render();
+}
+
+// ===== INICIAR =====
+function iniciar(){
+  let data = document.getElementById('data').value;
+  let lacre = document.getElementById('lacre').value.trim();
+  let loja = document.getElementById('loja').value.trim();
+  let operador = document.getElementById('operador').value.trim();
+  if(!data||!lacre||!loja||!operador){alert('⚠️ Preencha todos os campos!');return;}
+  dados.meta = {data,lacre,loja,operador};
+  salvar();
+  document.getElementById('sistema').style.display = 'block';
+  document.getElementById('scanner').focus();
+  render();
+}
+
+// ===== TABS =====
+function trocarTab(id){
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    let tabs = ['conferencia','coletor','resumo','grafico'];
+    t.classList.toggle('active', tabs[i]===id);
+  });
+  document.querySelectorAll('.tab-content').forEach(c=>{
+    c.classList.toggle('active', c.id==='tab-'+id);
+  });
+  if(id==='resumo') render();
+  if(id==='grafico') atualizarGrafico();
+}
+
+// ===== EAN =====
+function ean(v){
+  let d = String(v).replace(/\D/g,'');
+  if(d.length >= 8) return d;
+  return null;
+}
+
+// Remove zeros à esquerda para comparar códigos com quantidade de dígitos
+// diferente (ex: EAN-13 com zero na frente vs UPC-A de 12 dígitos, ou
+// código de 10 dígitos do scanner vs código de 13 dígitos da nota fiscal).
+function normalizarEAN(v){
+  let d = String(v).replace(/\D/g,'').replace(/^0+/, '');
+  return d === '' ? '0' : d;
+}
+
+// ===== EXTRAIR PALETE E UZ =====
+function extrairPaleteUZ(linhas){
+  let palete = '';
+  let uz = '';
+  for(let i=0;i<linhas.length;i++){
+    if(!linhas[i]) continue;
+    let texto = linhas[i].join(' ');
+    if(texto.includes('Palete:')){
+      let mP = texto.match(/Palete[:\s]+(\d+)/i);
+      if(mP) palete = mP[1];
+      let mUZ = texto.match(/Nro\s+UZ\s+Korber[:\s]+(\d+)/i);
+      if(mUZ) uz = mUZ[1];
+    }
+  }
+  return {palete, uz};
+}
+
+// ===== NOVO LAYOUT (reforma tributária): código do material dentro da descrição =====
+// Coluna A: "203580 - PIPICAT CLASSIC 4 KG FD 6\n[NCM ...]"  |  Coluna C: "3,0000\n[FD]"  |  Coluna D: valor unitário
+function lerNovoLayout(linhas){
+  let itens = [];
+  for(let i=0;i<linhas.length;i++){
+    let l = linhas[i];
+    if(!l || typeof l[0] !== 'string') continue;
+    let mDesc = l[0].match(/^\s*(\d+)\s*-\s*([^\n\r]+)/);
+    let mQtd = String(l[2]||'').match(/^\s*([\d.,]+)\s*[\n\r]*\s*\[([^\]]+)\]/);
+    if(!mDesc || !mQtd) continue;
+    let qtd = parseFloat(mQtd[1].replace(/\./g,'').replace(',','.'))||0;
+    itens.push({
+      desc: mDesc[2].trim(),
+      ean: '',
+      qtd: qtd,
+      conf: 0,
+      codigo: mDesc[1],
+      valor: Number(l[3])||0,
+      unidade: mQtd[2].trim().toUpperCase(),
+      porCodigo: true
+    });
+  }
+  return itens;
+}
+
+// ===== PROCESSAR EXCEL =====
+function processarExcel(buffer, nomeArquivo){
+  try{
+    const wb = XLSX.read(buffer,{type:'array'});
+    const plan = wb.Sheets[wb.SheetNames[0]];
+    const linhas = XLSX.utils.sheet_to_json(plan,{header:1});
+    if(!linhas||linhas.length<2) return null;
+    let novos = lerNovoLayout(linhas);
+    if(novos.length>0){
+      let pu = extrairPaleteUZ(linhas);
+      return {nome:nomeArquivo,itens:novos,palete:pu.palete,uz:pu.uz};
+    }
+    let itens = [];
+    for(let i=1;i<linhas.length;i++){
+      if(!linhas[i]||!linhas[i][3]) continue;
+      let eanRaw = String(linhas[i][3]).trim();
+      let cod = ean(eanRaw);
+      if(!cod) continue;
+      itens.push({
+        desc: linhas[i][1]||'Sem descrição',
+        ean: cod,
+        qtd: Number(linhas[i][7])||0,
+        conf: 0,
+        codigo: linhas[i][0]||'',
+        valor: Number(linhas[i][11])||0,
+        unidade: String(linhas[i][6]||'').trim().toUpperCase()
+      });
+    }
+    let {palete, uz} = extrairPaleteUZ(linhas);
+    return itens.length>0?{nome:nomeArquivo,itens,palete,uz}:null;
+  }catch(e){console.error('Erro:',nomeArquivo,e);return null;}
+}
+
+// ===== IMPORTAR ARQUIVOS NF =====
+document.getElementById('files').onchange = async function(){
+  let statusDiv = document.getElementById('uploadStatus');
+  statusDiv.className = 'upload-status show';
+  statusDiv.style.background = 'var(--amber-bg)';
+  statusDiv.style.border = '1px solid var(--amber-border)';
+  statusDiv.style.color = 'var(--amber)';
+  statusDiv.innerHTML = '⏳ Processando arquivos...';
+  dados.notas = [];
+  dados.fora = [];
+  let processados = 0;
+  for(const file of this.files){
+    const ext = file.name.split('.').pop().toLowerCase();
+    if(ext==='xls'||ext==='xlsx'){
+      const buf = await file.arrayBuffer();
+      const nota = processarExcel(buf, file.name);
+      if(nota){dados.notas.push(nota);processados++;}
+    } else if(ext==='zip'){
+      try{
+        const zip = await JSZip.loadAsync(await file.arrayBuffer());
+        for(const nome in zip.files){
+          const arq = zip.files[nome];
+          if(arq.dir||nome.startsWith('__MACOSX')) continue;
+          const nl = nome.toLowerCase();
+          if(nl.endsWith('.xlsx')||nl.endsWith('.xls')){
+            try{
+              const buf = await arq.async('arraybuffer');
+              const nota = processarExcel(buf, nome);
+              if(nota){dados.notas.push(nota);processados++;}
+            }catch(e){console.error(e);}
+          }
+        }
+      }catch(e){console.error(e);}
+    }
+  }
+  if(processados>0){
+    statusDiv.style.background = 'var(--green-bg)';
+    statusDiv.style.border = '1px solid var(--green-border)';
+    statusDiv.style.color = 'var(--green)';
+    statusDiv.innerHTML = `✅ ${processados} arquivo(s) importado(s) com sucesso!`;
+  } else {
+    statusDiv.style.background = 'var(--red-bg)';
+    statusDiv.style.border = '1px solid var(--red-border)';
+    statusDiv.style.color = 'var(--red)';
+    statusDiv.innerHTML = '❌ Nenhum arquivo válido encontrado!';
+  }
+  salvar();
+  atualizarStats();
+};
+
+// ===== SCANNER INPUT =====
+document.addEventListener('DOMContentLoaded', ()=>{
+  let sc = document.getElementById('scanner');
+  if(sc){
+    sc.addEventListener('keypress', function(e){
+      if(e.key==='Enter'){
+        let v = this.value.trim();
+        if(v){processarEAN(v);this.value='';}
+      }
+    });
+  }
+  let ci = document.getElementById('coletorInput');
+  if(ci){
+    ci.addEventListener('keypress', function(e){
+      if(e.key==='Enter'){adicionarColetor();}
+    });
+  }
+});
+
+// ===== SELO DE UNIDADE (coluna G: UND / PT / PCT) =====
+const NOMES_UNID = {UN:'UNIDADE',UND:'UNIDADE',CX:'CAIXA',FD:'FARDO',PT:'PACOTE',PCT:'PACOTE',PC:'PACOTE'};
+function classeUnidade(u){
+  u = (u||'').toUpperCase();
+  if(u==='UND'||u==='UN') return 'unid-und';
+  if(u==='FD') return 'unid-fd';
+  if(u==='CX'||u==='PT'||u==='PCT'||u==='PC') return 'unid-pct';
+  return 'unid-outro';
+}
+function seloUnidade(u, tamanho){
+  u = (u||'').toUpperCase();
+  if(!u) return '';
+  let cls = tamanho==='grande' ? 'unid-selo' : 'unid-tag';
+  let nome = NOMES_UNID[u];
+  let extra = (tamanho==='grande' && nome) ? `<small>${nome}</small>` : '';
+  return `<span class="${cls} ${classeUnidade(u)}">${u}${extra}</span>`;
+}
+
+// ===== FEEDBACK SCANNER =====
+let feedbackTimer = null;
+function mostrarFeedback(tipo, msg){
+  let el = document.getElementById('scanMsg');
+  el.className = 'scan-feedback show scan-'+tipo;
+  el.innerHTML = msg;
+  clearTimeout(feedbackTimer);
+  feedbackTimer = setTimeout(()=>{
+    el.className = 'scan-feedback';
+    el.innerHTML = '';
+  }, 2500);
+}
+
+// ===== CADASTRO SKU <-> EAN =====
+// cadSkuEans: SKU -> [EAN...] | eanSku: EAN -> SKU | vinculos: aprendidos na conferência (salvos no navegador)
+let cadSkuEans = new Map();
+let eanSku = new Map();
+let cadastroCarregado = false;
+let vinculos = {};
+try{ vinculos = JSON.parse(localStorage.getItem('confVinculos')||'{}')||{}; }catch(e){ vinculos = {}; }
+
+function skuKey(v){ return normalizarEAN(v); }
+function indexarPar(sku, ean){
+  let k = skuKey(sku), e = normalizarEAN(ean);
+  if(!k || !e || e==='0' || k==='0') return;
+  if(!cadSkuEans.has(k)) cadSkuEans.set(k, []);
+  let arr = cadSkuEans.get(k);
+  if(arr.indexOf(e)<0) arr.push(e);
+  eanSku.set(e, k);
+}
+function eansDoSku(sku){ return cadSkuEans.get(skuKey(sku)) || []; }
+function eanExibicao(item){
+  if(item.ean) return item.ean;
+  if(item.porCodigo){ let a = eansDoSku(item.codigo); return a.length ? a[0] : 'sem EAN'; }
+  return '-';
+}
+function salvarVinculos(){ try{ localStorage.setItem('confVinculos', JSON.stringify(vinculos)); }catch(e){ alert('⚠️ Não foi possível salvar os vínculos neste navegador.'); } }
+// reaplica os vínculos aprendidos por cima do cadastro
+function aplicarVinculos(){
+  for(const sku in vinculos){ (vinculos[sku].eans||[]).forEach(e=>indexarPar(sku,e)); }
+}
+function indexarTexto(texto){
+  let linhas = texto.split(/\r?\n/);
+  let n = 0;
+  for(let i=0;i<linhas.length;i++){
+    let l = linhas[i]; if(!l) continue;
+    let c = l.split(';');
+    if(c.length<2) continue;
+    if(i===0 && /[a-zA-Z]/.test(l)) continue;
+    indexarPar(c[0].replace(/\D/g,''), c[1].replace(/\D/g,'')); n++;
+  }
+  return n;
+}
+function statusCadastro(){
+  let el = document.getElementById('cadStatus'); if(!el) return;
+  let nv = Object.keys(vinculos).length;
+  if(cadastroCarregado){
+    el.className = 'cad-status cad-ok';
+    el.innerHTML = `✅ Cadastro carregado: <strong>${cadSkuEans.size.toLocaleString('pt-BR')}</strong> produtos` + (nv?` &nbsp;|&nbsp; ${nv} vínculo(s) aprendido(s) neste aparelho`:'');
+  } else {
+    el.className = 'cad-status cad-warn';
+    el.innerHTML = '⚠️ Cadastro não carregado. Confira se o arquivo <strong>cadastro.csv</strong> está no repositório, ou use "Carregar cadastro manualmente".' + (nv?` (${nv} vínculo(s) aprendido(s) neste aparelho)`:'');
+  }
+}
+async function carregarCadastro(){
+  try{
+    const r = await fetch('cadastro.csv', {cache:'no-cache'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const n = indexarTexto(await r.text());
+    cadastroCarregado = n>0;
+  }catch(e){ console.warn('Cadastro não carregado:', e); cadastroCarregado = false; }
+  aplicarVinculos();
+  statusCadastro();
+  atualizarPendentes();
+}
+
+// lê csv/xlsx com colunas (SKU|Código) e EAN
+async function lerPlanilhaCadastro(file){
+  const ext = file.name.split('.').pop().toLowerCase();
+  let linhas;
+  if(ext==='csv'){
+    let t = await file.text();
+    let primeira = t.split(/\r?\n/)[0]||'';
+    let sep = primeira.indexOf(';')>=0 ? ';' : (primeira.indexOf('\t')>=0 ? '\t' : ',');
+    linhas = t.split(/\r?\n/).filter(x=>x).map(x=>x.split(sep));
+  } else {
+    const wb = XLSX.read(await file.arrayBuffer(), {type:'array'});
+    linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:false});
+  }
+  if(!linhas.length) return [];
+  let cab = linhas[0].map(x=>String(x||'').toLowerCase());
+  let iE = cab.findIndex(x=>x.indexOf('ean')>=0);
+  let iS = cab.findIndex(x=>x.indexOf('sku')>=0 || x.indexOf('código')>=0 || x.indexOf('codigo')>=0);
+  let iD = cab.findIndex(x=>x.indexOf('desc')>=0);
+  let temCab = iE>=0 || iS>=0;
+  if(iE<0) iE = 1; if(iS<0) iS = 0;
+  let out = [];
+  for(let i=temCab?1:0;i<linhas.length;i++){
+    let l = linhas[i]; if(!l) continue;
+    let sku = String(l[iS]||'').replace(/\D/g,'');
+    let e = String(l[iE]||'').replace(/\D/g,'');
+    if(sku && e.length>=4) out.push({sku, ean:e, desc: iD>=0 ? String(l[iD]||'') : ''});
+  }
+  return out;
+}
+async function importarArquivoCadastro(input, comoVinculos){
+  let f = input.files[0]; if(!f) return;
+  try{
+    let pares = await lerPlanilhaCadastro(f);
+    if(!pares.length){ alert('❌ Não encontrei colunas de SKU/Código e EAN nesse arquivo.'); input.value=''; return; }
+    pares.forEach(p=>{
+      indexarPar(p.sku, p.ean);
+      if(comoVinculos){
+        let k = skuKey(p.sku);
+        if(!vinculos[k]) vinculos[k] = {eans:[], desc:p.desc||''};
+        if(vinculos[k].eans.indexOf(p.ean)<0) vinculos[k].eans.push(p.ean);
+      }
+    });
+    if(comoVinculos){ salvarVinculos(); } else { cadastroCarregado = true; }
+    statusCadastro(); atualizarPendentes();
+    alert('✅ '+pares.length.toLocaleString('pt-BR')+' registros importados.' + (comoVinculos?'':'\n(Este cadastro vale só até fechar a página.)'));
+  }catch(e){ console.error(e); alert('❌ Erro ao ler o arquivo.'); }
+  input.value='';
+}
+function exportarVinculos(){
+  let linhas = [['EAN','Código','Descrição']];
+  for(const sku in vinculos){ (vinculos[sku].eans||[]).forEach(e=>linhas.push([e, sku, vinculos[sku].desc||''])); }
+  if(linhas.length===1){ alert('Ainda não há vínculos novos para exportar.'); return; }
+  let wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(linhas), 'VINCULOS');
+  XLSX.writeFile(wb, 'vinculos_novos_'+new Date().toISOString().split('T')[0]+'.xlsx');
+}
+
+// ===== ITENS PENDENTES (SKU sem EAN no cadastro) =====
+function listarSkusDasNotas(){
+  let mapa = new Map();
+  for(const nota of dados.notas){
+    for(const it of nota.itens){
+      if(!it.porCodigo) continue;
+      let k = skuKey(it.codigo);
+      if(!mapa.has(k)) mapa.set(k, {sku:k, desc:it.desc, unidade:it.unidade, qtd:0, conf:0});
+      let m = mapa.get(k); m.qtd += it.qtd; m.conf += Math.min(it.conf, it.qtd);
+    }
+  }
+  let arr = Array.from(mapa.values());
+  arr.forEach(m=>m.tem = eansDoSku(m.sku).length>0);
+  return arr;
+}
+function atualizarPendentes(){
+  let b = document.getElementById('pendBanner'); if(!b) return;
+  if(!cadastroCarregado){ b.className='pend-banner'; b.innerHTML=''; return; }
+  let n = listarSkusDasNotas().filter(m=>!m.tem).length;
+  if(n>0){
+    b.className = 'pend-banner show';
+    b.innerHTML = `<span>⚠️ ${n} item(ns) da nota sem EAN no cadastro</span><button class="btn btn-amber btn-sm" onclick="abrirVinculo(null)">Cadastrar agora</button>`;
+  } else { b.className='pend-banner'; b.innerHTML=''; }
+}
+
+// ===== JANELA DE VÍNCULO =====
+let vincEan = null, vincAlvo = null;
+function abrirVinculo(ean){
+  vincEan = ean; vincAlvo = null;
+  document.getElementById('vincTitulo').textContent = ean ? ('Código '+ean+' não reconhecido') : 'Itens sem EAN no cadastro';
+  document.getElementById('vincSub').textContent = ean ? 'Toque no item da nota ao qual este código de barras pertence.' : 'Toque no item e depois escaneie o código de barras dele.';
+  document.getElementById('vincFora').style.display = ean ? 'inline-flex' : 'none';
+  document.getElementById('vincScanWrap').style.display = 'none';
+  document.getElementById('vincBusca').value = '';
+  document.getElementById('modalVinc').classList.add('show');
+  renderVincLista();
+  setTimeout(()=>{ let b = document.getElementById('vincBusca'); if(b && !ean) b.blur(); },0);
+}
+function fecharVinculo(){
+  document.getElementById('modalVinc').classList.remove('show');
+  vincEan = null; vincAlvo = null;
+  let sc = document.getElementById('scanner'); if(sc) sc.focus();
+}
+function renderVincLista(){
+  let q = document.getElementById('vincBusca').value.trim().toLowerCase();
+  let itens = listarSkusDasNotas();
+  if(q) itens = itens.filter(m=> m.desc.toLowerCase().indexOf(q)>=0 || m.sku.indexOf(q.replace(/\D/g,'')||'§')>=0);
+  else if(!vincEan) itens = itens.filter(m=>!m.tem);
+  itens.sort((a,b)=> (a.tem-b.tem) || a.desc.localeCompare(b.desc));
+  let h = '';
+  itens.slice(0,80).forEach(m=>{
+    h += `<button class="vinc-item" onclick="escolherItemVinc('${m.sku}')">${seloUnidade(m.unidade,'pequeno')}<span class="vd">${m.desc}<br><span class="vs">SKU ${m.sku} · conf ${m.conf}/${m.qtd}</span></span><span class="vinc-tag ${m.tem?'tem':'sem'}">${m.tem?'tem EAN':'sem EAN'}</span></button>`;
+  });
+  if(!h) h = '<div style="padding:16px;color:var(--text2);font-size:13px">'+(q?'Nenhum item encontrado.':'🎉 Todos os itens da nota já têm EAN no cadastro.')+'</div>';
+  document.getElementById('vincLista').innerHTML = h;
+}
+function itemDoSku(sku){ return listarSkusDasNotas().find(m=>m.sku===skuKey(sku)); }
+function escolherItemVinc(sku){
+  let m = itemDoSku(sku); if(!m) return;
+  if(vincEan){
+    if(confirm('Ligar o código '+vincEan+' a:\n\n'+m.desc+'\nUnidade: '+(m.unidade||'-')+'\nSKU: '+m.sku+'\n\nConfirma?')) vincular(vincEan, m.sku);
+  } else {
+    vincAlvo = m.sku;
+    document.getElementById('vincAlvoTxt').textContent = 'Escaneie o código de barras de: '+m.desc+' ('+(m.unidade||'-')+')';
+    document.getElementById('vincScanWrap').style.display = 'block';
+    let inp = document.getElementById('vincScan'); inp.value=''; inp.focus();
+  }
+}
+function vincular(eanRaw, sku){
+  let digitos = String(eanRaw).replace(/\D/g,'');
+  if(digitos.length<4){ alert('Código inválido.'); return; }
+  let e = normalizarEAN(digitos), k = skuKey(sku);
+  let outro = eanSku.get(e);
+  if(outro && outro!==k){
+    if(!confirm('⚠️ Esse código já está ligado ao SKU '+outro+'.\nQuer trocar para o SKU '+k+'?')) return;
+    let arr = cadSkuEans.get(outro)||[]; let ix = arr.indexOf(e); if(ix>=0) arr.splice(ix,1);
+    if(vinculos[outro]){ vinculos[outro].eans = vinculos[outro].eans.filter(x=>normalizarEAN(x)!==e); if(!vinculos[outro].eans.length) delete vinculos[outro]; }
+  }
+  let m = itemDoSku(k);
+  indexarPar(k, digitos);
+  if(!vinculos[k]) vinculos[k] = {eans:[], desc:(m?m.desc:'')};
+  if(vinculos[k].eans.indexOf(digitos)<0) vinculos[k].eans.push(digitos);
+  salvarVinculos();
+  statusCadastro();
+  if(vincEan){
+    let ean0 = vincEan; fecharVinculo(); processarEAN(ean0);
+  } else {
+    vincAlvo = null;
+    document.getElementById('vincScanWrap').style.display = 'none';
+    renderVincLista(); atualizarPendentes();
+    mostrarFeedback('ok','✓ Vínculo salvo');
+  }
+}
+function vincularFora(){
+  let ean0 = vincEan; if(!ean0) return;
+  let e = normalizarEAN(ean0), existe = false;
+  for(let f=0;f<dados.fora.length;f++){ if(normalizarEAN(dados.fora[f].ean)===e){dados.fora[f].qtd++;existe=true;break;} }
+  if(!existe) dados.fora.push({ean:ean0,qtd:1});
+  fecharVinculo(); salvar(); atualizarStats();
+  mostrarFeedback('err', `✕ EAN <strong>${ean0}</strong> registrado como fora da nota`);
+}
+document.addEventListener('DOMContentLoaded', ()=>{
+  let vs = document.getElementById('vincScan');
+  if(vs) vs.addEventListener('keypress', function(e){
+    if(e.key==='Enter'){ let v=this.value.trim(); if(v && vincAlvo){ vincular(v, vincAlvo); } }
+  });
+});
+window.addEventListener('load', carregarCadastro);
+
+// ===== PROCESSAR EAN =====
+function processarEAN(codigo){
+  codigo = String(codigo).trim().replace(/\D/g,'');
+  if(!codigo||codigo.length<4) return;
+  let codigoNorm = normalizarEAN(codigo);
+  let achou = false;
+  for(let n=0;n<dados.notas.length;n++){
+    for(let i=0;i<dados.notas[n].itens.length;i++){
+      let item = dados.notas[n].itens[i];
+      let bate = (item.ean && normalizarEAN(item.ean)===codigoNorm) || (item.porCodigo && item.codigo && (eansDoSku(item.codigo).indexOf(codigoNorm)>=0 || normalizarEAN(item.codigo)===codigoNorm));
+      if(bate){
+        if(item.conf<item.qtd){
+          item.conf++;
+          achou = true;
+          mostrarFeedback('ok', `${seloUnidade(item.unidade,'grande')}<span class="scan-desc">✓ <strong>${item.desc.substring(0,30)}</strong></span><span class="scan-qtd">Conf: ${item.conf}/${item.qtd}</span>`);
+        } else {
+          // já completo — conta como sobra
+          item.conf++;
+          achou = true;
+          mostrarFeedback('warn', `${seloUnidade(item.unidade,'grande')}<span class="scan-desc">⚠ SOBRA — <strong>${item.desc.substring(0,30)}</strong></span><span class="scan-qtd">${item.conf}/${item.qtd}</span>`);
+        }
+        break;
+      }
+    }
+    if(achou) break;
+  }
+  if(!achou){
+    let skuConhecido = eanSku.get(codigoNorm);
+    let temItensPorSku = dados.notas.some(n=>n.itens.some(i=>i.porCodigo));
+    if(!skuConhecido && temItensPorSku && cadastroCarregado){
+      salvar(); atualizarStats();
+      abrirVinculo(codigo);
+      return;
+    }
+    let existe = false;
+    for(let f=0;f<dados.fora.length;f++){
+      if(normalizarEAN(dados.fora[f].ean)===codigoNorm){dados.fora[f].qtd++;existe=true;break;}
+    }
+    if(!existe) dados.fora.push({ean:codigo,qtd:1});
+    mostrarFeedback('err', skuConhecido ? `✕ Código <strong>${codigo}</strong> (SKU ${skuConhecido}) não está nas notas fiscais!` : `✕ EAN <strong>${codigo}</strong> não encontrado nas notas fiscais!`);
+  }
+  salvar();
+  atualizarStats();
+}
+
+// ===== COLETOR MOBILE =====
+function adicionarColetor(){
+  let input = document.getElementById('coletorInput');
+  let v = input.value.trim().replace(/\D/g,'');
+  if(!v||v.length<4){input.focus();return;}
+  let existe = coletorItens.find(c=>c.ean===v);
+  if(existe){existe.qtd++;}
+  else{coletorItens.push({ean:v,qtd:1});}
+  input.value='';input.focus();
+  salvarColetor();
+  renderColetor();
+}
+
+function renderColetor(){
+  let list = document.getElementById('coletorList');
+  let count = document.getElementById('coletorCount');
+  if(!list||!count) return;
+  let total = coletorItens.reduce((s,c)=>s+c.qtd,0);
+  count.textContent = total;
+  if(coletorItens.length===0){list.innerHTML='<p style="font-size:12px;color:var(--text3);text-align:center;padding:12px">Nenhum código coletado ainda</p>';return;}
+  let h = '';
+  for(let i=coletorItens.length-1;i>=0;i--){
+    let c = coletorItens[i];
+    h += `<div class="coletor-item">
+      <span style="font-family:monospace;letter-spacing:1px">${c.ean}</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <span style="background:var(--blue);color:#fff;border-radius:12px;padding:1px 8px;font-size:11px;font-weight:700">${c.qtd}x</span>
+        <button onclick="removerColetor(${i})" style="background:transparent;border:none;color:var(--red);cursor:pointer;font-size:14px;padding:0">✕</button>
+      </span>
+    </div>`;
+  }
+  list.innerHTML = h;
+}
+
+function removerColetor(idx){
+  coletorItens.splice(idx,1);
+  salvarColetor();
+  renderColetor();
+}
+
+function limparColetor(){
+  if(confirm('Limpar todos os códigos coletados?')){
+    coletorItens=[];
+    salvarColetor();
+    renderColetor();
+  }
+}
+
+function exportarColetor(){
+  if(coletorItens.length===0){alert('Nenhum código coletado!');return;}
+  let linhas = [['EAN','Quantidade']];
+  for(let c of coletorItens) linhas.push([c.ean,c.qtd]);
+  const ws = XLSX.utils.aoa_to_sheet(linhas);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,'Codigos',ws);
+  XLSX.writeFile(wb,'codigos_coletados_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+
+function importarColetor(input){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const wb = XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const linhas = XLSX.utils.sheet_to_json(ws,{header:1});
+      let processados = 0;
+      for(let i=1;i<linhas.length;i++){
+        if(!linhas[i]||!linhas[i][0]) continue;
+        let cod = String(linhas[i][0]).replace(/\D/g,'');
+        let qtd = parseInt(linhas[i][1])||1;
+        if(cod.length<4) continue;
+        for(let q=0;q<qtd;q++) processarEAN(cod);
+        processados++;
+      }
+      alert(`✅ ${processados} código(s) importados e conferidos automaticamente!`);
+      input.value='';
+    }catch(err){alert('Erro ao ler planilha: '+err.message);}
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ===== STATS =====
+function atualizarStats(){
+  let totalNotas = dados.notas.length;
+  let totalItens = 0, conf = 0, divs = 0;
+  for(let n of dados.notas){
+    for(let item of n.itens){
+      totalItens += item.qtd;
+      conf += Math.min(item.conf, item.qtd);
+      if(item.conf !== item.qtd) divs++;
+    }
+  }
+  divs += dados.fora.length;
+  let pct = totalItens>0?(conf/totalItens*100).toFixed(1):0;
+  document.getElementById('totalNotas').textContent = totalNotas;
+  document.getElementById('totalItens').textContent = totalItens;
+  document.getElementById('itensConferidos').textContent = conf;
+  document.getElementById('totalDivergencias').textContent = divs;
+  document.getElementById('progressoPercentual').textContent = pct+'%';
+  document.getElementById('progressoBar').style.width = pct+'%';
+  if(typeof atualizarPendentes==='function') atualizarPendentes();
+}
+
+// ===== GRÁFICO =====
+function atualizarGrafico(){
+  let total=0,conf=0;
+  for(let n of dados.notas){
+    for(let item of n.itens){
+      total += item.qtd;
+      conf += Math.min(item.conf,item.qtd);
+    }
+  }
+  let falta = Math.max(0, total-conf);
+  let ctx = document.getElementById('grafico');
+  if(!ctx) return;
+  if(chart) chart.destroy();
+  chart = new Chart(ctx.getContext('2d'),{
+    type:'doughnut',
+    data:{
+      labels:[`Conferidos (${conf})`,`Faltam (${falta})`],
+      datasets:[{data:[conf,falta],backgroundColor:['#22c55e','#ef4444'],borderWidth:0,borderRadius:4}]
+    },
+    options:{
+      responsive:true,
+      cutout:'65%',
+      plugins:{
+        legend:{position:'bottom',labels:{color:'#94a3b8',padding:16,font:{size:12}}},
+        tooltip:{callbacks:{label:function(ctx){let t=conf+falta;return ' '+ctx.label+' ('+Math.round(ctx.raw/t*100)+'%)'}}}
+      }
+    }
+  });
+}
+
+// ===== RENDER RESUMO =====
+function render(){
+  let div = document.getElementById('resumo');
+  if(!div) return;
+  let h = '';
+  if(dados.notas.length===0){
+    h = '<div style="text-align:center;padding:32px;color:var(--text2);font-size:13px">Nenhuma nota carregada. Importe arquivos Excel ou ZIP na aba Conferência.</div>';
+  } else {
+    for(let nota of dados.notas){
+      let tot=0,conf=0,faltas=0,sobras=0;
+      for(let item of nota.itens){
+        tot += item.qtd;
+        conf += Math.min(item.conf,item.qtd);
+        let dif = item.conf-item.qtd;
+        if(dif<0) faltas++;
+        else if(dif>0) sobras++;
+      }
+      let pct = tot>0?(conf/tot*100).toFixed(1):0;
+      h += `<div class="nota-card">
+        <div class="nota-header">
+          <strong>📄 ${nota.nome}</strong>
+          <div class="nota-meta">
+            ${nota.palete?`<span style="color:var(--blue)">🔢 Palete: <strong style="color:var(--text)">${nota.palete}</strong></span>`:''}
+            ${nota.uz?`<span style="color:var(--blue)">🏷 UZ: <strong style="color:var(--text)">${nota.uz}</strong></span>`:''}
+            <span>📦 ${tot} itens</span>
+            <span style="color:var(--green)">✓ ${conf} conf.</span>
+            ${faltas>0?`<span style="color:var(--red)">↓ ${faltas} faltas</span>`:''}
+            ${sobras>0?`<span style="color:var(--amber)">↑ ${sobras} sobras</span>`:''}
+            <span style="font-weight:700;color:${pct==100?'var(--green)':'var(--blue)'}">${pct}%</span>
+          </div>
+        </div>
+        <div class="nota-body">
+          <div class="progress-bar" style="margin:0 0 12px"><div class="progress-fill" style="width:${pct}%;background:${pct==100?'#22c55e':'#2563eb'}"></div></div>
+          <div class="table-wrapper"><table>
+            <thead><tr><th>Código</th><th>Descrição</th><th style="text-align:center">Unid.</th><th>EAN</th><th style="text-align:center">Qtd NF</th><th style="text-align:center">Conf.</th><th style="text-align:center">Dif.</th><th>Status</th></tr></thead>
+            <tbody>`;
+      for(let item of nota.itens){
+        let dif = item.conf-item.qtd;
+        let badge = dif===0
+          ? '<span class="badge badge-ok">✓ OK</span>'
+          : dif<0
+            ? `<span class="badge badge-falta">↓ FALTA ${Math.abs(dif)}</span>`
+            : `<span class="badge badge-sobra">↑ SOBRA ${dif}</span>`;
+        let difText = dif===0?'-':(dif>0?'+'+dif:dif);
+        let difColor = dif===0?'var(--text3)':dif<0?'var(--red)':'var(--amber)';
+        h += `<tr>
+          <td style="font-family:monospace;font-size:11px">${item.codigo||'-'}</td>
+          <td>${item.desc.substring(0,38)}</td>
+          <td style="text-align:center">${seloUnidade(item.unidade,'pequeno')}</td>
+          <td style="font-family:monospace;font-size:11px;color:var(--text2)">${eanExibicao(item)}</td>
+          <td style="text-align:center">${item.qtd}</td>
+          <td style="text-align:center;font-weight:600">${item.conf}</td>
+          <td style="text-align:center;font-weight:700;color:${difColor}">${difText}</td>
+          <td>${badge}</td>
+        </tr>`;
+      }
+      h += `</tbody></table></div></div></div>`;
+    }
+  }
+  if(dados.fora.length>0){
+    h += `<div class="nota-card">
+      <div class="nota-header" style="background:rgba(239,68,68,0.1);border-bottom:1px solid var(--red-border)">
+        <strong style="color:var(--red)">⚠ Códigos não encontrados nas notas</strong>
+        <div class="nota-meta"><span style="color:var(--red)">${dados.fora.length} código(s)</span></div>
+      </div>
+      <div class="nota-body"><div class="table-wrapper"><table>
+        <thead><tr><th>Código EAN</th><th style="text-align:center">Qtd Escaneada</th><th>Status</th></tr></thead>
+        <tbody>`;
+    for(let f of dados.fora){
+      h += `<tr><td style="font-family:monospace">${f.ean}</td><td style="text-align:center;font-weight:700">${f.qtd}</td><td><span class="badge badge-nf">✕ NÃO ENCONTRADO</span></td></tr>`;
+    }
+    h += `</tbody></table></div></div></div>`;
+  }
+  div.innerHTML = h;
+  atualizarStats();
+}
+
+// ===== RELATÓRIO PDF =====
+function gerarRelatorio(){
+  const {jsPDF} = window.jspdf;
+  let doc = new jsPDF();
+  let y = 20;
+  let meta = dados.meta || {};
+
+  // Cabeçalho
+  doc.setFillColor(37,99,235);
+  doc.rect(0,0,210,30,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(16);doc.setFont(undefined,'bold');
+  doc.text('RELATÓRIO DE CONFERÊNCIA DE MERCADORIAS', 10, 13);
+  doc.setFontSize(9);doc.setFont(undefined,'normal');
+  doc.text('Sistema Conferência PRO v4.0', 10, 22);
+  y = 40;
+
+  // Info da conferência
+  doc.setTextColor(0,0,0);
+  doc.setFillColor(240,244,255);
+  doc.rect(8,y-5,194,24,'F');
+  doc.setFontSize(9);doc.setFont(undefined,'bold');
+  doc.text('DADOS DA CONFERÊNCIA', 12, y+2);
+  doc.setFont(undefined,'normal');
+  doc.text(`Data: ${meta.data||'N/A'}     Lacre: ${meta.lacre||'N/A'}     Loja: ${meta.loja||'N/A'}     Operador: ${meta.operador||'N/A'}`, 12, y+10);
+  y += 30;
+
+  // Totais
+  let totalItens=0,totalConf=0,totalFalta=0,totalSobra=0;
+  let valorDivergencia=0;
+  for(let n of dados.notas){
+    for(let item of n.itens){
+      totalItens += item.qtd;
+      totalConf += Math.min(item.conf,item.qtd);
+      let dif = item.conf-item.qtd;
+      if(dif<0){totalFalta+=Math.abs(dif);valorDivergencia+=Math.abs(dif)*item.valor;}
+      if(dif>0){totalSobra+=dif;}
+    }
+  }
+  let pct = totalItens>0?(totalConf/totalItens*100).toFixed(1):0;
+
+  doc.setFontSize(10);doc.setFont(undefined,'bold');
+  doc.text('RESUMO GERAL', 12, y);
+  y += 6;
+  doc.setFont(undefined,'normal');doc.setFontSize(9);
+  doc.text(`Total de itens nas notas: ${totalItens}`, 12, y);y+=5;
+  doc.text(`Itens conferidos corretamente: ${totalConf}`, 12, y);y+=5;
+  doc.text(`Progresso: ${pct}%`, 12, y);y+=5;
+  doc.setTextColor(220,38,38);
+  doc.text(`Total de FALTAS: ${totalFalta} itens`, 12, y);y+=5;
+  doc.setTextColor(234,88,12);
+  doc.text(`Total de SOBRAS: ${totalSobra} itens`, 12, y);y+=5;
+  doc.setTextColor(220,38,38);
+  doc.text(`Valor estimado em divergência (faltas): R$ ${valorDivergencia.toFixed(2)}`, 12, y);y+=5;
+  doc.setTextColor(0,0,0);
+  y += 8;
+
+  // Divergências por nota
+  for(let nota of dados.notas){
+    let divs = nota.itens.filter(i=>i.conf!==i.qtd);
+    if(divs.length===0) continue;
+    if(y>255){doc.addPage();y=20;}
+
+    doc.setFillColor(230,238,255);
+    doc.rect(8,y-4,194,10,'F');
+    doc.setFontSize(10);doc.setFont(undefined,'bold');doc.setTextColor(0,0,0);
+    doc.text(`Nota: ${nota.nome}`, 12, y+3);
+    y += 12;
+    if(nota.palete||nota.uz){
+      doc.setFontSize(8);doc.setFont(undefined,'normal');doc.setTextColor(30,80,180);
+      let info = [];
+      if(nota.palete) info.push(`Palete: ${nota.palete}`);
+      if(nota.uz) info.push(`UZ Korber: ${nota.uz}`);
+      doc.text(info.join('     '), 12, y);
+      doc.setTextColor(0,0,0);
+      y += 7;
+    }
+
+    // Cabeçalho tabela
+    doc.setFillColor(37,99,235);
+    doc.rect(8,y-4,194,8,'F');
+    doc.setTextColor(255,255,255);doc.setFontSize(7);doc.setFont(undefined,'bold');
+    doc.text('Código',10,y+1);
+    doc.text('Descrição',28,y+1);
+    doc.text('Und',72,y+1);
+    doc.text('EAN',84,y+1);
+    doc.text('Qtd NF',108,y+1);
+    doc.text('Qtd Conf',124,y+1);
+    doc.text('Diferença',142,y+1);
+    doc.text('Status',160,y+1);
+    doc.text('Vlr Unit',178,y+1);
+    y += 9;
+
+    doc.setFont(undefined,'normal');
+    for(let item of divs){
+      if(y>285){doc.addPage();y=20;}
+      let dif = item.conf-item.qtd;
+      let tipo = dif<0?'FALTA':'SOBRA';
+      doc.setTextColor(0,0,0);
+      if(dif<0){doc.setFillColor(255,235,235);}
+      else{doc.setFillColor(255,248,220);}
+      doc.rect(8,y-3,194,7,'F');
+      doc.text(String(item.codigo||'-').substring(0,10),10,y+2);
+      doc.text(item.desc.substring(0,20),28,y+2);
+      doc.text(item.unidade||'-',72,y+2);
+      doc.text(eanExibicao(item),84,y+2);
+      doc.text(String(item.qtd),110,y+2);
+      doc.text(String(item.conf),126,y+2);
+      if(dif<0){doc.setTextColor(180,0,0);}else{doc.setTextColor(180,90,0);}
+      doc.text((dif>0?'+':'')+dif, 144,y+2);
+      doc.text(tipo, 160,y+2);
+      doc.setTextColor(0,0,0);
+      doc.text('R$ '+item.valor.toFixed(2), 178,y+2);
+      y += 7;
+    }
+    y += 5;
+  }
+
+  // Não encontrados
+  if(dados.fora.length>0){
+    if(y>250){doc.addPage();y=20;}
+    doc.setFillColor(255,235,235);
+    doc.rect(8,y-4,194,10,'F');
+    doc.setFontSize(10);doc.setFont(undefined,'bold');doc.setTextColor(180,0,0);
+    doc.text('CÓDIGOS ESCANEADOS NÃO ENCONTRADOS NAS NOTAS', 12, y+3);
+    y += 12;
+    doc.setFont(undefined,'normal');doc.setFontSize(9);doc.setTextColor(0,0,0);
+    for(let f of dados.fora){
+      if(y>285){doc.addPage();y=20;}
+      doc.text(`EAN: ${f.ean}   |   Qtd escaneada: ${f.qtd}x`, 12, y);
+      y += 6;
+    }
+  }
+
+  // Rodapé
+  let pageCount = doc.internal.getNumberOfPages();
+  for(let i=1;i<=pageCount;i++){
+    doc.setPage(i);
+    doc.setFontSize(8);doc.setTextColor(150,150,150);doc.setFont(undefined,'normal');
+    doc.text(`Conferência PRO v4.0 — Gerado em ${new Date().toLocaleString('pt-BR')} — Pág ${i}/${pageCount}`, 10, 293);
+  }
+
+  doc.save('conferencia_'+new Date().toISOString().slice(0,19).replace(/:/g,'-')+'.pdf');
+}
+
+// ===== ENCERRAR =====
+function encerrar(){
+  if(confirm('⚠️ Encerrar conferência?\nO relatório PDF será gerado antes de limpar os dados.')){
+    gerarRelatorio();
+    localStorage.removeItem('confSAP_v2');
+    setTimeout(()=>location.reload(), 1000);
+  }
+}
+
+// ===== AUTO-FOCUS SCANNER =====
+setInterval(()=>{
+  let sys = document.getElementById('sistema');
+  let sc = document.getElementById('scanner');
+  let tabConf = document.getElementById('tab-conferencia');
+  if(sys&&sys.style.display==='block'&&tabConf&&tabConf.classList.contains('active')&&document.activeElement!==sc){
+    if(!['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement.tagName)){
+      sc.focus();
+    }
+  }
+},800);
+
+// ===== INIT =====
+atualizarStats();
+</script>
+</body>
+</html>
