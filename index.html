@@ -84,6 +84,22 @@ input[type=file]{padding:8px 12px;cursor:pointer}
 .scan-feedback .scan-desc{font-size:15px;line-height:1.3}
 .scan-feedback .scan-qtd{font-size:13px;color:var(--text2);font-weight:600}
 
+/* LAYOUT SIMPLIFICADO */
+.setup-resumo{display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius2);padding:10px 14px;margin-bottom:14px;font-size:14px;color:var(--text)}
+.setup-resumo.show{display:flex}
+.setup-resumo .sr-info{display:flex;gap:6px 16px;flex-wrap:wrap;font-weight:600}
+.setup-resumo .sr-info span small{color:var(--text3);font-weight:600;margin-right:4px;text-transform:uppercase;font-size:10px;letter-spacing:.8px}
+.cad-details{padding:0}
+.cad-details summary{cursor:pointer;list-style:none;padding:14px 18px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text2);display:flex;align-items:center;gap:10px}
+.cad-details summary::-webkit-details-marker{display:none}
+.cad-details summary::after{content:'▾';margin-left:auto;font-size:14px}
+.cad-details[open] summary::after{content:'▴'}
+.cad-details .cad-corpo{padding:0 18px 18px}
+.cad-resumo{font-size:12px;font-weight:700;text-transform:none;letter-spacing:0}
+.cad-resumo.ok{color:var(--green)}
+.cad-resumo.warn{color:var(--amber)}
+#scanner{font-size:20px!important;padding:16px 14px!important}
+
 /* CADASTRO / VINCULO */
 .cad-status{font-size:13px;font-weight:600;padding:8px 12px;border-radius:var(--radius);margin-bottom:10px}
 .cad-ok{background:var(--green-bg);border:1px solid var(--green-border);color:var(--green)}
@@ -178,7 +194,11 @@ tr:hover td{background:rgba(37,99,235,.06)}
 /* RESPONSIVE */
 @media(max-width:600px){
   .form-grid{grid-template-columns:1fr 1fr}
-  .stats-grid{grid-template-columns:1fr 1fr}
+  .stats-grid{grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+  .stat-card{padding:8px 4px}
+  .stat-value{font-size:20px;margin:2px 0}
+  .stat-label{font-size:9px;letter-spacing:.4px}
+  .setup-resumo{padding:8px 12px;font-size:13px}
   .scanner-wrapper{flex-direction:column}
   .scanner-wrapper input{width:100%}
 }
@@ -195,7 +215,7 @@ tr:hover td{background:rgba(37,99,235,.06)}
     <h1>Conferência PRO</h1>
     <p>Sistema de conferência de mercadorias</p>
   </div>
-  <div class="header-badge">v4.0</div>
+  <div class="header-badge">v5.1</div>
 </div>
 
 <!-- SETUP -->
@@ -230,6 +250,11 @@ tr:hover td{background:rgba(37,99,235,.06)}
   </div>
 </div>
 
+<div class="setup-resumo" id="setupResumo">
+  <div class="sr-info" id="setupResumoInfo"></div>
+  <button class="btn btn-amber btn-sm" onclick="reabrirSetup()">✏️ Alterar dados</button>
+</div>
+
 <!-- SISTEMA PRINCIPAL -->
 <div id="sistema" style="display:none">
 
@@ -255,32 +280,36 @@ tr:hover td{background:rgba(37,99,235,.06)}
 <div class="tab-content active" id="tab-conferencia">
 
   <div class="card">
-    <div class="card-header"><div class="card-header-icon">📁</div><span class="card-title">Importar Notas Fiscais (Excel / ZIP)</span></div>
+    <div class="card-header"><div class="card-header-icon">1️⃣</div><span class="card-title">Importar Nota Fiscal (Excel / ZIP)</span></div>
     <input type="file" id="files" multiple accept=".xls,.xlsx,.zip">
     <div class="upload-status" id="uploadStatus"></div>
-  </div>
-
-  <div class="card">
-    <div class="card-header"><div class="card-header-icon">📚</div><span class="card-title">Cadastro SKU ↔ EAN</span></div>
-    <div class="cad-status cad-warn" id="cadStatus">⏳ Carregando cadastro...</div>
-    <div class="cad-btns">
-      <button class="btn btn-primary btn-sm" onclick="document.getElementById('cadFile').click()">📥 Carregar cadastro manualmente</button>
-      <button class="btn btn-primary btn-sm" onclick="exportarVinculos()">📤 Exportar vínculos novos</button>
-      <button class="btn btn-primary btn-sm" onclick="document.getElementById('vincFile').click()">♻️ Importar vínculos (backup)</button>
-    </div>
-    <input type="file" id="cadFile" accept=".csv,.xlsx,.xls" style="display:none" onchange="importarArquivoCadastro(this,false)">
-    <input type="file" id="vincFile" accept=".csv,.xlsx,.xls" style="display:none" onchange="importarArquivoCadastro(this,true)">
     <div class="pend-banner" id="pendBanner"></div>
   </div>
 
   <div class="card">
-    <div class="card-header"><div class="card-header-icon">🔍</div><span class="card-title">Scanner de Código de Barras</span></div>
+    <div class="card-header"><div class="card-header-icon">2️⃣</div><span class="card-title">Escanear Produtos</span></div>
     <div class="scanner-wrapper">
       <input class="scanner-input" id="scanner" placeholder="Aponte o scanner ou digite o EAN..." style="flex:1" autocomplete="off">
       <button class="btn btn-primary" onclick="processarEAN(document.getElementById('scanner').value);document.getElementById('scanner').value=''">Confirmar</button>
     </div>
     <div class="scan-feedback" id="scanMsg"></div>
   </div>
+
+  <details class="card cad-details" id="cadDetails">
+    <summary><span style="font-size:18px">📚</span> Cadastro e backup <span class="cad-resumo" id="cadResumo"></span></summary>
+    <div class="cad-corpo">
+      <div class="cad-status cad-warn" id="cadStatus">⏳ Carregando cadastro...</div>
+      <div class="cad-status cad-warn" id="nuvemStatus">☁️ Conectando ao banco online...</div>
+      <div class="cad-btns">
+        <button class="btn btn-primary btn-sm" onclick="carregarNuvem()">🔄 Atualizar do banco online</button>
+        <button class="btn btn-primary btn-sm" onclick="document.getElementById('cadFile').click()">📥 Carregar cadastro manualmente</button>
+        <button class="btn btn-primary btn-sm" onclick="exportarVinculos()">📤 Exportar vínculos novos</button>
+        <button class="btn btn-primary btn-sm" onclick="document.getElementById('vincFile').click()">♻️ Importar vínculos (backup)</button>
+      </div>
+      <input type="file" id="cadFile" accept=".csv,.xlsx,.xls" style="display:none" onchange="importarArquivoCadastro(this,false)">
+      <input type="file" id="vincFile" accept=".csv,.xlsx,.xls" style="display:none" onchange="importarArquivoCadastro(this,true)">
+    </div>
+  </details>
 
 </div>
 
@@ -388,7 +417,29 @@ function restaurarDados(){
     if(dados.meta.operador) document.getElementById('operador').value = dados.meta.operador;
   }
   document.getElementById('sistema').style.display = 'block';
+  recolherSetup();
   render();
+}
+
+// ===== RECOLHER / REABRIR DADOS DA CONFERÊNCIA =====
+function recolherSetup(){
+  let m = dados.meta; if(!m) return;
+  let dt = m.data ? m.data.split('-').reverse().join('/') : '';
+  document.getElementById('setupResumoInfo').innerHTML =
+    `<span><small>Data</small>${dt}</span><span><small>Lacre</small>${m.lacre}</span><span><small>Loja</small>${m.loja}</span><span><small>Operador</small>${m.operador}</span>`;
+  document.getElementById('setupCard').style.display = 'none';
+  document.getElementById('setupResumo').classList.add('show');
+}
+function reabrirSetup(){
+  document.getElementById('setupCard').style.display = '';
+  document.getElementById('setupResumo').classList.remove('show');
+}
+function resumoCadastro(){
+  let el = document.getElementById('cadResumo'); if(!el) return;
+  let nuvemOk = (typeof nuvem!=='undefined') && nuvem.estado==='ok';
+  if(cadastroCarregado && nuvemOk){ el.className='cad-resumo ok'; el.textContent='✅ tudo certo'; }
+  else if(cadastroCarregado){ el.className='cad-resumo warn'; el.textContent='⚠️ banco online indisponível'; }
+  else { el.className='cad-resumo warn'; el.textContent='⚠️ cadastro não carregado'; }
 }
 
 // ===== INICIAR =====
@@ -401,6 +452,7 @@ function iniciar(){
   dados.meta = {data,lacre,loja,operador};
   salvar();
   document.getElementById('sistema').style.display = 'block';
+  recolherSetup();
   document.getElementById('scanner').focus();
   render();
 }
@@ -658,6 +710,7 @@ function statusCadastro(){
     el.className = 'cad-status cad-warn';
     el.innerHTML = '⚠️ Cadastro não carregado. Confira se o arquivo <strong>cadastro.csv</strong> está no repositório, ou use "Carregar cadastro manualmente".' + (nv?` (${nv} vínculo(s) aprendido(s) neste aparelho)`:'');
   }
+  resumoCadastro();
 }
 async function carregarCadastro(){
   try{
@@ -669,6 +722,7 @@ async function carregarCadastro(){
   aplicarVinculos();
   statusCadastro();
   atualizarPendentes();
+  carregarNuvem();
 }
 
 // lê csv/xlsx com colunas (SKU|Código) e EAN
@@ -801,6 +855,10 @@ function vincular(eanRaw, sku){
   if(digitos.length<4){ alert('Código inválido.'); return; }
   let e = normalizarEAN(digitos), k = skuKey(sku);
   let outro = eanSku.get(e);
+  if(outro && outro!==k && remotoEans.has(e)){
+    alert('⚠️ Esse código já está ligado ao SKU '+outro+' no banco online, e por segurança o sistema não altera vínculos já compartilhados.\nSe estiver errado, corrija direto no painel do Supabase.');
+    return;
+  }
   if(outro && outro!==k){
     if(!confirm('⚠️ Esse código já está ligado ao SKU '+outro+'.\nQuer trocar para o SKU '+k+'?')) return;
     let arr = cadSkuEans.get(outro)||[]; let ix = arr.indexOf(e); if(ix>=0) arr.splice(ix,1);
@@ -812,6 +870,7 @@ function vincular(eanRaw, sku){
   if(vinculos[k].eans.indexOf(digitos)<0) vinculos[k].eans.push(digitos);
   salvarVinculos();
   statusCadastro();
+  if(nuvem.estado==='ok') enviarPendentesNuvem(); else carregarNuvem();
   if(vincEan){
     let ean0 = vincEan; fecharVinculo(); processarEAN(ean0);
   } else {
@@ -836,6 +895,81 @@ document.addEventListener('DOMContentLoaded', ()=>{
   });
 });
 window.addEventListener('load', carregarCadastro);
+
+// ===== BANCO ONLINE (Supabase) - vínculos compartilhados entre os links =====
+const SB_URL = 'https://qjtmqjcvutdcatlurazs.supabase.co';
+const SB_KEY = 'sb_publishable_rDh4N4gTjc1XJhDEiVyoNA_V2SkRxT_';
+const ORIGEM = (location.pathname.replace(/\//g,'') || location.hostname || 'local');
+let nuvem = {estado:'carregando', n:0, ultima:0, motivo:''};
+let remotoEans = new Set();
+function sbHeaders(extra){ return Object.assign({'apikey':SB_KEY,'Content-Type':'application/json'}, extra||{}); }
+function statusNuvem(){
+  let el = document.getElementById('nuvemStatus'); if(!el) return;
+  if(nuvem.estado==='ok'){
+    el.className = 'cad-status cad-ok';
+    el.innerHTML = `☁️ Banco online conectado: <strong>${nuvem.n.toLocaleString('pt-BR')}</strong> vínculo(s) compartilhado(s) entre os links`;
+  } else if(nuvem.estado==='erro'){
+    el.className = 'cad-status cad-warn';
+    el.innerHTML = `☁️ Banco online indisponível (${nuvem.motivo}). Os vínculos ficam salvos só neste aparelho até a conexão voltar.`;
+  } else {
+    el.className = 'cad-status cad-warn';
+    el.innerHTML = '☁️ Conectando ao banco online...';
+  }
+  resumoCadastro();
+}
+async function carregarNuvem(){
+  nuvem.estado = 'carregando'; statusNuvem();
+  try{
+    let todos = [], off = 0; const passo = 1000;
+    while(true){
+      const r = await fetch(`${SB_URL}/rest/v1/vinculos?select=sku,ean&order=id.asc&limit=${passo}&offset=${off}`, {headers: sbHeaders()});
+      if(!r.ok) throw new Error('erro '+r.status);
+      const lote = await r.json();
+      todos = todos.concat(lote);
+      if(lote.length < passo) break;
+      off += passo;
+    }
+    todos.forEach(v=>{ indexarPar(v.sku, v.ean); remotoEans.add(normalizarEAN(v.ean)); });
+    nuvem.estado = 'ok'; nuvem.n = todos.length; nuvem.ultima = Date.now(); nuvem.motivo = '';
+  }catch(e){
+    console.warn('Banco online:', e);
+    nuvem.estado = 'erro';
+    nuvem.motivo = (e && e.message && /^erro \d+/.test(e.message)) ? e.message : 'sem conexão';
+  }
+  statusNuvem();
+  if(nuvem.estado==='ok') await enviarPendentesNuvem();
+  statusCadastro(); atualizarPendentes();
+}
+// envia ao banco os vínculos feitos neste aparelho que ainda não estão lá
+async function enviarPendentesNuvem(){
+  let lista = [];
+  for(const sku in vinculos){
+    (vinculos[sku].eans||[]).forEach(e=>{
+      let n = normalizarEAN(e);
+      if(!remotoEans.has(n)) lista.push({sku:sku, ean:n, descricao:vinculos[sku].desc||'', origem:ORIGEM});
+    });
+  }
+  if(!lista.length) return;
+  try{
+    for(let i=0;i<lista.length;i+=200){
+      const lote = lista.slice(i,i+200);
+      const r = await fetch(`${SB_URL}/rest/v1/vinculos?on_conflict=ean`, {
+        method:'POST',
+        headers: sbHeaders({'Prefer':'resolution=ignore-duplicates,return=minimal'}),
+        body: JSON.stringify(lote)
+      });
+      if(!r.ok) throw new Error('erro '+r.status);
+      lote.forEach(v=>{ if(!remotoEans.has(v.ean)){ remotoEans.add(v.ean); nuvem.n++; } });
+    }
+    statusNuvem();
+  }catch(e){
+    console.warn('Envio ao banco online falhou:', e);
+    nuvem.estado = 'erro'; nuvem.motivo = 'não foi possível enviar os vínculos'; statusNuvem();
+  }
+}
+document.addEventListener('visibilitychange', ()=>{
+  if(!document.hidden && nuvem.estado!=='carregando' && Date.now()-nuvem.ultima>120000) carregarNuvem();
+});
 
 // ===== PROCESSAR EAN =====
 function processarEAN(codigo){
@@ -1108,7 +1242,7 @@ function gerarRelatorio(){
   doc.setFontSize(16);doc.setFont(undefined,'bold');
   doc.text('RELATÓRIO DE CONFERÊNCIA DE MERCADORIAS', 10, 13);
   doc.setFontSize(9);doc.setFont(undefined,'normal');
-  doc.text('Sistema Conferência PRO v4.0', 10, 22);
+  doc.text('Sistema Conferência PRO v5.1', 10, 22);
   y = 40;
 
   // Info da conferência
@@ -1233,7 +1367,7 @@ function gerarRelatorio(){
   for(let i=1;i<=pageCount;i++){
     doc.setPage(i);
     doc.setFontSize(8);doc.setTextColor(150,150,150);doc.setFont(undefined,'normal');
-    doc.text(`Conferência PRO v4.0 — Gerado em ${new Date().toLocaleString('pt-BR')} — Pág ${i}/${pageCount}`, 10, 293);
+    doc.text(`Conferência PRO v5.1 — Gerado em ${new Date().toLocaleString('pt-BR')} — Pág ${i}/${pageCount}`, 10, 293);
   }
 
   doc.save('conferencia_'+new Date().toISOString().slice(0,19).replace(/:/g,'-')+'.pdf');
