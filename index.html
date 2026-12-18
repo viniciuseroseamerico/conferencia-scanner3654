@@ -215,7 +215,7 @@ tr:hover td{background:rgba(37,99,235,.06)}
     <h1>Conferência PRO</h1>
     <p>Sistema de conferência de mercadorias</p>
   </div>
-  <div class="header-badge">v5.1</div>
+  <div class="header-badge">v5.2</div>
 </div>
 
 <!-- SETUP -->
@@ -661,7 +661,7 @@ function mostrarFeedback(tipo, msg){
 }
 
 // ===== CADASTRO SKU <-> EAN =====
-// cadSkuEans: SKU -> [EAN...] | eanSku: EAN -> SKU | vinculos: aprendidos na conferência (salvos no navegador)
+// cadSkuEans: SKU -> [EAN...] | eanSku: EAN -> [SKUs] | vinculos: aprendidos na conferência (salvos no navegador)
 let cadSkuEans = new Map();
 let eanSku = new Map();
 let cadastroCarregado = false;
@@ -675,7 +675,8 @@ function indexarPar(sku, ean){
   if(!cadSkuEans.has(k)) cadSkuEans.set(k, []);
   let arr = cadSkuEans.get(k);
   if(arr.indexOf(e)<0) arr.push(e);
-  eanSku.set(e, k);
+  if(!eanSku.has(e)) eanSku.set(e, []);
+  if(eanSku.get(e).indexOf(k)<0) eanSku.get(e).push(k);
 }
 function eansDoSku(sku){ return cadSkuEans.get(skuKey(sku)) || []; }
 function eanExibicao(item){
@@ -811,8 +812,11 @@ function atualizarPendentes(){
 let vincEan = null, vincAlvo = null;
 function abrirVinculo(ean){
   vincEan = ean; vincAlvo = null;
-  document.getElementById('vincTitulo').textContent = ean ? ('Código '+ean+' não reconhecido') : 'Itens sem EAN no cadastro';
-  document.getElementById('vincSub').textContent = ean ? 'Toque no item da nota ao qual este código de barras pertence.' : 'Toque no item e depois escaneie o código de barras dele.';
+  let jaLigado = ean ? eanSku.get(normalizarEAN(ean)) : null;
+  document.getElementById('vincTitulo').textContent = ean ? (jaLigado ? ('Código '+ean+' não está nesta nota') : ('Código '+ean+' não reconhecido')) : 'Itens sem EAN no cadastro';
+  document.getElementById('vincSub').textContent = ean
+    ? (jaLigado ? ('Esse código está cadastrado para o SKU '+jaLigado.join(', ')+', que não está nesta nota. Se for o mesmo produto de algum item da nota (código de SKU novo), toque nele. Se não for, use "Não é desta nota".') : 'Toque no item da nota ao qual este código de barras pertence.')
+    : 'Toque no item e depois escaneie o código de barras dele.';
   document.getElementById('vincFora').style.display = ean ? 'inline-flex' : 'none';
   document.getElementById('vincScanWrap').style.display = 'none';
   document.getElementById('vincBusca').value = '';
@@ -854,15 +858,9 @@ function vincular(eanRaw, sku){
   let digitos = String(eanRaw).replace(/\D/g,'');
   if(digitos.length<4){ alert('Código inválido.'); return; }
   let e = normalizarEAN(digitos), k = skuKey(sku);
-  let outro = eanSku.get(e);
-  if(outro && outro!==k && remotoEans.has(e)){
-    alert('⚠️ Esse código já está ligado ao SKU '+outro+' no banco online, e por segurança o sistema não altera vínculos já compartilhados.\nSe estiver errado, corrija direto no painel do Supabase.');
-    return;
-  }
-  if(outro && outro!==k){
-    if(!confirm('⚠️ Esse código já está ligado ao SKU '+outro+'.\nQuer trocar para o SKU '+k+'?')) return;
-    let arr = cadSkuEans.get(outro)||[]; let ix = arr.indexOf(e); if(ix>=0) arr.splice(ix,1);
-    if(vinculos[outro]){ vinculos[outro].eans = vinculos[outro].eans.filter(x=>normalizarEAN(x)!==e); if(!vinculos[outro].eans.length) delete vinculos[outro]; }
+  let donos = (eanSku.get(e)||[]).filter(x=>x!==k);
+  if(donos.length){
+    if(!confirm('⚠️ Esse código já está ligado ao SKU '+donos.join(', ')+'.\n\nSe for o MESMO produto com outro código de SKU (o fornecedor trocou o código), pode ligar também ao SKU '+k+'.\nSe o produto na sua mão for outro, cancele.\n\nLigar também ao SKU '+k+'?')) return;
   }
   let m = itemDoSku(k);
   indexarPar(k, digitos);
@@ -901,7 +899,7 @@ const SB_URL = 'https://qjtmqjcvutdcatlurazs.supabase.co';
 const SB_KEY = 'sb_publishable_rDh4N4gTjc1XJhDEiVyoNA_V2SkRxT_';
 const ORIGEM = (location.pathname.replace(/\//g,'') || location.hostname || 'local');
 let nuvem = {estado:'carregando', n:0, ultima:0, motivo:''};
-let remotoEans = new Set();
+let remotoEans = new Set(); // pares "sku|ean" que já estão no banco online
 function sbHeaders(extra){ return Object.assign({'apikey':SB_KEY,'Content-Type':'application/json'}, extra||{}); }
 function statusNuvem(){
   let el = document.getElementById('nuvemStatus'); if(!el) return;
@@ -929,7 +927,7 @@ async function carregarNuvem(){
       if(lote.length < passo) break;
       off += passo;
     }
-    todos.forEach(v=>{ indexarPar(v.sku, v.ean); remotoEans.add(normalizarEAN(v.ean)); });
+    todos.forEach(v=>{ indexarPar(v.sku, v.ean); remotoEans.add(skuKey(v.sku)+'|'+normalizarEAN(v.ean)); });
     nuvem.estado = 'ok'; nuvem.n = todos.length; nuvem.ultima = Date.now(); nuvem.motivo = '';
   }catch(e){
     console.warn('Banco online:', e);
@@ -946,20 +944,20 @@ async function enviarPendentesNuvem(){
   for(const sku in vinculos){
     (vinculos[sku].eans||[]).forEach(e=>{
       let n = normalizarEAN(e);
-      if(!remotoEans.has(n)) lista.push({sku:sku, ean:n, descricao:vinculos[sku].desc||'', origem:ORIGEM});
+      if(!remotoEans.has(skuKey(sku)+'|'+n)) lista.push({sku:sku, ean:n, descricao:vinculos[sku].desc||'', origem:ORIGEM});
     });
   }
   if(!lista.length) return;
   try{
     for(let i=0;i<lista.length;i+=200){
       const lote = lista.slice(i,i+200);
-      const r = await fetch(`${SB_URL}/rest/v1/vinculos?on_conflict=ean`, {
+      const r = await fetch(`${SB_URL}/rest/v1/vinculos?on_conflict=sku,ean`, {
         method:'POST',
         headers: sbHeaders({'Prefer':'resolution=ignore-duplicates,return=minimal'}),
         body: JSON.stringify(lote)
       });
       if(!r.ok) throw new Error('erro '+r.status);
-      lote.forEach(v=>{ if(!remotoEans.has(v.ean)){ remotoEans.add(v.ean); nuvem.n++; } });
+      lote.forEach(v=>{ let ch = skuKey(v.sku)+'|'+v.ean; if(!remotoEans.has(ch)){ remotoEans.add(ch); nuvem.n++; } });
     }
     statusNuvem();
   }catch(e){
@@ -998,9 +996,11 @@ function processarEAN(codigo){
     if(achou) break;
   }
   if(!achou){
-    let skuConhecido = eanSku.get(codigoNorm);
+    let skusConhecidos = eanSku.get(codigoNorm);
+    let skuConhecido = skusConhecidos ? skusConhecidos.join(', ') : '';
     let temItensPorSku = dados.notas.some(n=>n.itens.some(i=>i.porCodigo));
-    if(!skuConhecido && temItensPorSku && cadastroCarregado){
+    let temPendentes = listarSkusDasNotas().some(m=>!m.tem);
+    if((!skusConhecidos || temPendentes) && temItensPorSku && cadastroCarregado){
       salvar(); atualizarStats();
       abrirVinculo(codigo);
       return;
@@ -1242,7 +1242,7 @@ function gerarRelatorio(){
   doc.setFontSize(16);doc.setFont(undefined,'bold');
   doc.text('RELATÓRIO DE CONFERÊNCIA DE MERCADORIAS', 10, 13);
   doc.setFontSize(9);doc.setFont(undefined,'normal');
-  doc.text('Sistema Conferência PRO v5.1', 10, 22);
+  doc.text('Sistema Conferência PRO v5.2', 10, 22);
   y = 40;
 
   // Info da conferência
@@ -1367,7 +1367,7 @@ function gerarRelatorio(){
   for(let i=1;i<=pageCount;i++){
     doc.setPage(i);
     doc.setFontSize(8);doc.setTextColor(150,150,150);doc.setFont(undefined,'normal');
-    doc.text(`Conferência PRO v5.1 — Gerado em ${new Date().toLocaleString('pt-BR')} — Pág ${i}/${pageCount}`, 10, 293);
+    doc.text(`Conferência PRO v5.2 — Gerado em ${new Date().toLocaleString('pt-BR')} — Pág ${i}/${pageCount}`, 10, 293);
   }
 
   doc.save('conferencia_'+new Date().toISOString().slice(0,19).replace(/:/g,'-')+'.pdf');
